@@ -1,0 +1,15 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: APP
+  namespace: argocd
+  annotations: {kargo.akuity.io/authorized-stage: "k6765:STAGE"}
+spec:
+  project: default
+  source:
+    repoURL: https://stefanprodan.github.io/podinfo
+    chart: podinfo
+    targetRevision: 6.9.2
+    helm: {valuesObject: {serviceAccount: {enabled: true, name: extra-sa}}}
+  destination: {server: https://kubernetes.default.svc, namespace: APP}
+  # no syncPolicy.automated: Kargo is the only thing that syncs

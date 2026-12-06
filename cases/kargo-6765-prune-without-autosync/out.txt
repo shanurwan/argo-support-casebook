@@ -1,0 +1,11 @@
+== 1. Deploy three apps (auto-sync off) with an extra ServiceAccount
+== 2. Remove the ServiceAccount from the desired state
+  c6765-a: OutOfSync, requires pruning ServiceAccount/extra-sa
+  c6765-b: OutOfSync, requires pruning ServiceAccount/extra-sa
+  c6765-c: OutOfSync, requires pruning ServiceAccount/extra-sa
+== 3. Kargo project, Argo CD token secret, auto-promoting Stages
+== Result
+STAGE                PROMOTION  HEALTH   APP        PRUNE-FLAG   extra-sa
+update-only          Succeeded  Healthy  OutOfSync  unset        STILL THERE
+http-prune           Succeeded  Healthy  Synced     true         deleted
+update-then-prune    Succeeded  Healthy  Synced     true         deleted

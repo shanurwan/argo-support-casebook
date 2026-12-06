@@ -8,6 +8,8 @@ ExcludedResourceWarning: Resource /ServiceAccount elastic-operator is excluded i
 
 The user had not configured any exclusions, and the deploy went to a remote cluster through a dedicated ServiceAccount.
 
+The thread was resolved before I got to it: @keemgdeok pointed at inclusion rules matching cluster URLs, and @michaelkoettenstorfer's explicit `resource.inclusions` list fixed it for the poster. This folder is a worked example of the same cause, reproduced and traced to the code.
+
 ## What raises this warning
 
 In Argo CD v3.6.4 this condition has one source: `controller/state.go`, which calls `ResourcesFilter.IsExcludedResource` for every rendered manifest. The filter (`util/settings/resources_filter.go`) reads only:

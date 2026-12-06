@@ -1,0 +1,87 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata: {name: k6765, namespace: k6765}
+spec:
+  promotionPolicies:
+  - {stage: update-only, autoPromotionEnabled: true}
+  - {stage: http-prune, autoPromotionEnabled: true}
+  - {stage: update-then-prune, autoPromotionEnabled: true}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata: {name: wh, namespace: k6765}
+spec:
+  subscriptions:
+  - image: {repoURL: ghcr.io/akuity/guestbook, constraint: ^0.0.1, discoveryLimit: 1}
+---
+# A: the documented step only
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata: {name: update-only, namespace: k6765}
+spec:
+  requestedFreight:
+  - origin: {kind: Warehouse, name: wh}
+    sources: {direct: true}
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: argocd-update
+        config:
+          apps:
+          - name: c6765-a
+---
+# B: ask Argo CD's API for a pruning sync
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata: {name: http-prune, namespace: k6765}
+spec:
+  requestedFreight:
+  - origin: {kind: Warehouse, name: wh}
+    sources: {direct: true}
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: http
+        config:
+          method: POST
+          url: https://argocd-server.argocd.svc/api/v1/applications/c6765-b/sync
+          insecureSkipTLSVerify: true   # lab only
+          headers:
+          - name: Authorization
+            value: Bearer ${{ secret("argocd-api").token }}
+          - name: Content-Type
+            value: application/json
+          body: |
+            {"prune": true}
+          successExpression: response.status == 200
+          failureExpression: response.status >= 400
+---
+# C: argocd-update (keeps Kargo's Argo CD health check), then the pruning sync
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata: {name: update-then-prune, namespace: k6765}
+spec:
+  requestedFreight:
+  - origin: {kind: Warehouse, name: wh}
+    sources: {direct: true}
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: argocd-update
+        config:
+          apps:
+          - name: c6765-c
+      - uses: http
+        config:
+          method: POST
+          url: https://argocd-server.argocd.svc/api/v1/applications/c6765-c/sync
+          insecureSkipTLSVerify: true   # lab only
+          headers:
+          - name: Authorization
+            value: Bearer ${{ secret("argocd-api").token }}
+          - name: Content-Type
+            value: application/json
+          body: |
+            {"prune": true}
+          successExpression: response.status == 200
+          failureExpression: response.status >= 400
