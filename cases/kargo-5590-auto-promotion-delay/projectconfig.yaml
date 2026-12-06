@@ -1,0 +1,9 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: case5590        # must equal the Project name; the webhook rejects anything else
+  namespace: case5590
+spec:
+  promotionPolicies:
+  - stage: dev
+    autoPromotionEnabled: true

@@ -1,0 +1,24 @@
+== 1. A namespace and a deployer ServiceAccount that stand in for the remote cluster's credentials
+== 2. resource.inclusions scoped to that cluster: ReplicaSet, Service, Pod (no ServiceAccount)
+== 3. podinfo Helm chart with serviceAccount.enabled=true, auto-sync
+== Result
+sync=Synced health=Healthy operation=Succeeded: successfully synced (all tasks run)
+ExcludedResourceWarning: Resource /ServiceAccount podinfo-sa is excluded in the settings
+ExcludedResourceWarning: Resource apps/Deployment c29679-podinfo is excluded in the settings
+-- resources Argo CD tracks:
+  Service/c29679-podinfo Synced
+-- what is really in the namespace:
+NAME                      AGE
+serviceaccount/default    20s
+serviceaccount/deployer   20s
+
+NAME                     TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE
+service/c29679-podinfo   ClusterIP   10.43.135.135   <none>        9898/TCP,9999/TCP   5s
+-- why the pods never start:
+error: error executing jsonpath "{range .items[-1:]}  {.message}{\"\\n\"}{end}": Error executing template: array index out of bounds: index -1, length 0. Printing more information for debugging the template:
+	template was:
+		{range .items[-1:]}  {.message}{"\n"}{end}
+	object given to jsonpath engine was:
+		map[string]interface {}{"apiVersion":"v1", "items":[]interface {}{}, "kind":"List", "metadata":map[string]interface {}{"resourceVersion":""}}
+
+

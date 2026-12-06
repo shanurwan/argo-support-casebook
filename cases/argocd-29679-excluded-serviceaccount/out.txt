@@ -1,0 +1,21 @@
+== 1. A namespace and a deployer ServiceAccount that stand in for the remote cluster's credentials
+== 2. resource.inclusions scoped to that cluster: Deployment,ReplicaSet, Service, Pod (no ServiceAccount)
+== 3. podinfo Helm chart with serviceAccount.enabled=true, auto-sync
+== Result
+sync=Synced health=Progressing operation=Succeeded: successfully synced (all tasks run)
+ExcludedResourceWarning: Resource /ServiceAccount podinfo-sa is excluded in the settings
+-- resources Argo CD tracks:
+  Service/c29679-podinfo Synced
+  Deployment/c29679-podinfo Synced
+-- what is really in the namespace:
+NAME                      AGE
+serviceaccount/default    26s
+serviceaccount/deployer   26s
+
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/c29679-podinfo   0/1     0            0           5s
+
+NAME                     TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)             AGE
+service/c29679-podinfo   ClusterIP   10.43.39.108   <none>        9898/TCP,9999/TCP   5s
+-- why the pods never start:
+  Error creating: pods "c29679-podinfo-6dc49bf485-" is forbidden: error looking up service account c29679/podinfo-sa: serviceaccount "podinfo-sa" not found

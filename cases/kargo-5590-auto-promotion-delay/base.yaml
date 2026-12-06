@@ -1,0 +1,35 @@
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: case5590
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: wh
+  namespace: case5590
+spec:
+  subscriptions:
+  - image:
+      repoURL: ghcr.io/akuity/guestbook
+      constraint: ^0.0.1
+      discoveryLimit: 3
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: case5590
+spec:
+  requestedFreight:
+  - origin: {kind: Warehouse, name: wh}
+    sources: {direct: true}
+  promotionTemplate:
+    spec:
+      steps:
+      - uses: http
+        config:
+          url: https://kubernetes.default.svc
+          successExpression: response.status == 401 || response.status == 403
+          failureExpression: response.status == 123
+          insecureSkipTLSVerify: true
